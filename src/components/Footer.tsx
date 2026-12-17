@@ -1,57 +1,74 @@
-import { BUSINESS_INFO } from '../data/fleet';
-import { BrandMark } from './BrandMark';
+import { BRAND_CONFIG, PageRoute, triggerHaptic } from '../data/fleetData';
+import EliteCarzLogo from './EliteCarzLogo';
 
-export function Footer() {
+interface FooterProps {
+  onNavigate: (page: PageRoute) => void;
+}
+
+export default function Footer({ onNavigate }: FooterProps) {
   return (
-    <footer className="bg-[#09090B] text-neutral-400 border-t border-neutral-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="flex items-start gap-3">
-          <BrandMark size={36} />
-          <div className="space-y-1">
-            <div className="font-display text-lg font-bold text-white tracking-tight">
-              ELITE <span className="text-[#DC2626]">CARZ</span>
-            </div>
-            <p className="text-xs text-neutral-400">
-              {BUSINESS_INFO.primaryHubAddress}
-            </p>
-            <p className="text-xs text-neutral-500">
-              {BUSINESS_INFO.serviceAreaLabel}
-            </p>
+    <footer className="border-t border-neutral-800 bg-[#09090B] text-neutral-300 py-12 pb-24 sm:pb-12">
+      <div className="max-w-7xl mx-auto px-6 lg:px-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+        <div className="space-y-2">
+          <EliteCarzLogo variant="dark-bg" showTagline />
+          <p className="text-xs text-neutral-400">
+            {BRAND_CONFIG.serviceAreaLabel}
+          </p>
+        </div>
+
+        <nav
+          aria-label="Footer navigation"
+          className="flex flex-wrap items-center gap-6 text-sm text-neutral-300"
+        >
+          {(
+            [
+              { id: 'home', label: 'Home' },
+              { id: 'fleet', label: 'Cars & Rates' },
+              { id: 'rules', label: 'Rules & KYC' },
+              { id: 'contact', label: 'Map & Contact' },
+            ] as Array<{ id: PageRoute; label: string }>
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                triggerHaptic(8);
+                onNavigate(item.id);
+              }}
+              className="hover:text-[#DC2626] transition-colors cursor-pointer"
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="text-xs text-neutral-400 space-y-1 lg:text-right">
+          <div>
+            Call / WhatsApp:{' '}
+            <a
+              href={`tel:${BRAND_CONFIG.rawPhone}`}
+              className="font-mono tabular-nums text-white hover:text-[#DC2626]"
+            >
+              {BRAND_CONFIG.rawPhone}
+            </a>{' '}
+            /{' '}
+            <a
+              href={`tel:${BRAND_CONFIG.secondaryRawPhone}`}
+              className="font-mono tabular-nums text-white hover:text-[#DC2626]"
+            >
+              {BRAND_CONFIG.secondaryRawPhone}
+            </a>{' '}
+            ·{' '}
+            <a
+              href={`mailto:${BRAND_CONFIG.email}`}
+              className="text-white hover:text-[#DC2626]"
+            >
+              {BRAND_CONFIG.email}
+            </a>
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
-          <a href="#slideshow" className="hover:text-white transition-colors">
-            Slideshow
-          </a>
-          <a href="#fleet" className="hover:text-white transition-colors">
-            Cars &amp; Rates
-          </a>
-          <a href="#rules" className="hover:text-white transition-colors">
-            Rules &amp; KYC
-          </a>
-          <a href="#map" className="hover:text-white transition-colors">
-            Aarza Square 1 Map
-          </a>
-          <a
-            href={`tel:${BUSINESS_INFO.rawPhone}`}
-            className="font-mono text-white hover:text-[#DC2626] transition-colors"
-          >
-            {BUSINESS_INFO.displayPhone}
-          </a>
-        </div>
-      </div>
-
-      <div className="border-t border-neutral-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-neutral-500">
-          <span>
-            &copy; {new Date().getFullYear()} {BUSINESS_INFO.brandName} ·{' '}
-            {BUSINESS_INFO.ownerName}
-          </span>
-          <span>
-            {BUSINESS_INFO.kmLimitPerDay} km/day included · Extra ₹
-            {BUSINESS_INFO.extraKmRate}/km · Same-to-Same Fuel
-          </span>
+          <div>
+            Owner: <span className="text-white font-medium">{BRAND_CONFIG.ownerName}</span> · &copy; {new Date().getFullYear()} {BRAND_CONFIG.brandName}. {BRAND_CONFIG.tagline}.
+          </div>
         </div>
       </div>
     </footer>

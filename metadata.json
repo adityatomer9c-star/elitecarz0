@@ -1,6 +1,6 @@
 {
-  "name": "Elite Carz",
-  "description": "Self-drive and chauffeur car rentals across Noida, Greater Noida, Ghaziabad, Gaur City & Delhi NCR from our Aarza Square 1 hub.",
+  "name": "Kora Studio",
+  "description": "Web architecture, brand identity, and high-converting digital storefronts designed and built for modern businesses.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
