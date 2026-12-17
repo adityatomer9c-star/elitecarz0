@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, TouchEvent, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -64,6 +64,10 @@ export default function HeroSection({
   const [leadSent, setLeadSent] = useState(false);
   const [leadError, setLeadError] = useState('');
 
+  const touchStartX = useRef<number | null>(null);
+  const thumbStripRef = useRef<HTMLDivElement | null>(null);
+  const didMountRef = useRef(false);
+
   useEffect(() => {
     if (isPaused) return;
     const timer = window.setInterval(() => {
@@ -71,6 +75,20 @@ export default function HeroSection({
     }, 3200);
     return () => window.clearInterval(timer);
   }, [isPaused]);
+
+  useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
+    const strip = thumbStripRef.current;
+    if (!strip) return;
+    const activeThumb = strip.children[slideIndex] as HTMLElement | undefined;
+    if (!activeThumb) return;
+    const targetLeft =
+      activeThumb.offsetLeft - strip.clientWidth / 2 + activeThumb.clientWidth / 2;
+    strip.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+  }, [slideIndex]);
 
   const currentCar = FLEET_VEHICLES[slideIndex] ?? FLEET_VEHICLES[0];
   const heroImgFailed = Boolean(failedImages[currentCar.id]);
@@ -108,27 +126,251 @@ export default function HeroSection({
     setLeadCar(FLEET_VEHICLES[wrapped].name);
   };
 
+  const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
+    if (touchStartX.current === null) return;
+    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+    const diff = touchStartX.current - endX;
+    touchStartX.current = null;
+    if (Math.abs(diff) > 38) {
+      goToSlide(diff > 0 ? slideIndex + 1 : slideIndex - 1);
+    }
+  };
+
   return (
-    <section className="bg-[#09090B] text-white pt-8 pb-14 lg:pt-12 lg:pb-16 border-b border-neutral-800">
-      <div className="max-w-7xl mx-auto px-6 lg:px-10">
-        {/* 2-Column Red-Black-White Editorial Split */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
-          <div className="lg:col-span-6 flex flex-col justify-between py-1">
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-neutral-300">
-                <span className="inline-block w-2 h-2 rounded-full bg-[#DC2626]" aria-hidden="true" />
-                <span>{BRAND_CONFIG.serviceAreaLabel}</span>
+    <section className="bg-[#09090B] text-white pt-6 pb-12 sm:pt-8 sm:pb-14 lg:pt-12 lg:pb-16 border-b border-neutral-800">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
+        {/* Responsive Grid: On mobile shows Headline -> Slideshow -> Booking Controls; On PC shows 2-column Editorial Split */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_1fr] gap-6 lg:gap-x-12 lg:gap-y-6 items-stretch">
+          {/* Block 1: Headline & Fleet Intro (Top on Mobile + Top-Left on PC) */}
+          <div className="lg:col-start-1 lg:col-span-6 lg:row-start-1 space-y-4">
+            <div className="flex items-center gap-2 text-xs font-medium text-neutral-300">
+              <MapPin className="w-3.5 h-3.5 text-[#DC2626] shrink-0" aria-hidden="true" />
+              <span>{BRAND_CONFIG.serviceAreaLabel}</span>
+            </div>
+
+            <h1 className="font-display text-3xl sm:text-5xl lg:text-[3.25rem] font-bold tracking-tight leading-[1.08] text-white max-w-xl">
+              Self-drive cars across <span className="text-[#DC2626]">Delhi NCR</span> in 20 mins.
+            </h1>
+
+            <p className="text-sm sm:text-base text-neutral-300 leading-relaxed max-w-lg">
+              Innova, Scorpio-N, Thar, XUV 500, Creta, Brezza, Ertiga, Baleno, Glanza &amp; Swift. Transparent 1–4 Day, 5–10 Day &amp; Monthly rates with{' '}
+              <span className="text-white font-medium">250 km/day</span> limit.
+            </p>
+          </div>
+
+          {/* Block 2: Interactive 13-Car Live Slideshow (Directly under intro on Mobile + Full Right Column on PC) */}
+          <div
+            className="lg:col-start-7 lg:col-span-6 lg:row-start-1 lg:row-span-2 flex flex-col gap-3 lg:h-full"
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+          >
+            <div className="rounded-xl overflow-hidden border border-neutral-800 bg-neutral-950 flex flex-col lg:flex-1 shadow-2xl">
+              {/* Car Photo Stage */}
+              <div className="relative aspect-[16/10] sm:aspect-[16/10] lg:aspect-auto lg:flex-1 lg:min-h-[430px] w-full overflow-hidden bg-neutral-950">
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic([14, 18, 10]);
+                    onSelectVehicle(currentCar);
+                  }}
+                  aria-label={`Inspect and book ${currentCar.name}`}
+                  className="block w-full h-full cursor-pointer text-left"
+                >
+                  {!heroImgFailed ? (
+                    <img
+                      key={currentCar.id}
+                      src={currentCar.image}
+                      alt={currentCar.imageAlt}
+                      referrerPolicy="no-referrer"
+                      onError={() =>
+                        setFailedImages((prev) => ({ ...prev, [currentCar.id]: true }))
+                      }
+                      className="w-full h-full object-cover transition-transform duration-500 hover:scale-[1.02]"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-br from-neutral-900 via-black to-neutral-950 flex items-center justify-center p-8 text-white">
+                      <div className="text-center space-y-2">
+                        <p className="font-display text-xl font-semibold">{currentCar.name}</p>
+                        <p className="text-sm text-neutral-300">
+                          {currentCar.category} · {formatInr(currentCar.rate1To4Days)}/day
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </button>
+
+                {/* Scrim: lighter on mobile so entire car stays clear, rich bottom gradient on sm/PC */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-black/35 sm:bg-gradient-to-t sm:from-black/95 sm:via-black/25 sm:to-black/45 pointer-events-none"
+                />
+
+                {/* Top Slideshow Controls */}
+                <div className="absolute top-3 left-3 right-3 sm:top-3.5 sm:left-3.5 sm:right-3.5 flex items-center justify-between gap-2 pointer-events-none">
+                  <span className="pointer-events-auto inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg bg-black/75 backdrop-blur-sm border border-white/15 text-[11px] sm:text-xs font-mono font-semibold text-white">
+                    <span className="text-[#DC2626]">
+                      {String(slideIndex + 1).padStart(2, '0')} / {FLEET_VEHICLES.length}
+                    </span>
+                    <span className="text-neutral-300">· {currentCar.category}</span>
+                  </span>
+
+                  <div className="pointer-events-auto flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setIsPaused((p) => !p)}
+                      aria-label={isPaused ? 'Play slideshow' : 'Pause slideshow'}
+                      className="haptic-press w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-black/75 hover:bg-[#DC2626] backdrop-blur-sm border border-white/15 flex items-center justify-center text-white cursor-pointer"
+                    >
+                      {isPaused ? (
+                        <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                      ) : (
+                        <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => goToSlide(slideIndex - 1)}
+                      aria-label="Previous car"
+                      className="haptic-press w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-black/75 hover:bg-[#DC2626] backdrop-blur-sm border border-white/15 flex items-center justify-center text-white cursor-pointer"
+                    >
+                      <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => goToSlide(slideIndex + 1)}
+                      aria-label="Next car"
+                      className="haptic-press w-9 h-9 sm:w-8 sm:h-8 rounded-lg bg-black/75 hover:bg-[#DC2626] backdrop-blur-sm border border-white/15 flex items-center justify-center text-white cursor-pointer"
+                    >
+                      <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Desktop & Tablet Overlay Bottom Info */}
+                <div className="hidden sm:flex absolute bottom-4 left-4 right-4 items-end justify-between gap-3 text-white">
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-semibold text-[#DC2626] uppercase tracking-wider">
+                      Touch Any Car · Ready in {activeZoneName}
+                    </p>
+                    <h2 className="font-display text-2xl font-bold leading-tight">
+                      {currentCar.name}
+                    </h2>
+                    <p className="text-xs font-mono text-neutral-200 tabular-nums">
+                      {formatInr(currentCar.rate1To4Days)}/day (1–4d) ·{' '}
+                      {formatInr(currentCar.rate5To10Days)}/day (5–10d) ·{' '}
+                      {formatInr(currentCar.rateMonthly)}/mo
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic([14, 18, 10]);
+                        onSelectVehicle(currentCar);
+                      }}
+                      className="haptic-press inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#DC2626] text-white hover:bg-[#B91C1C] rounded-lg whitespace-nowrap cursor-pointer"
+                    >
+                      <span>Book {currentCar.name}</span>
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic(10);
+                        onNavigate('contact');
+                      }}
+                      className="haptic-press inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-white text-[#09090B] hover:bg-neutral-200 rounded-lg whitespace-nowrap cursor-pointer"
+                    >
+                      <MapPin className="w-3.5 h-3.5 text-[#DC2626]" aria-hidden="true" />
+                      <span>Map</span>
+                    </button>
+                  </div>
+                </div>
               </div>
 
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.25rem] font-bold tracking-tight leading-[1.06] text-white max-w-xl">
-                Self-drive cars across <span className="text-[#DC2626]">Delhi NCR</span> in 20 mins.
-              </h1>
+              {/* Mobile Attached Info Strip (Keeps car photo 100% visible on mobile screens) */}
+              <div className="sm:hidden p-3.5 bg-neutral-950 border-t border-neutral-800 flex items-center justify-between gap-3">
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-[11px] font-semibold text-[#DC2626] truncate">
+                    Swipe cars · Ready in {activeZoneName}
+                  </p>
+                  <h2 className="font-display text-lg font-bold text-white truncate">
+                    {currentCar.name}
+                  </h2>
+                  <p className="text-xs font-mono text-neutral-300 tabular-nums">
+                    {formatInr(currentCar.rate1To4Days)}/day · 5–10d{' '}
+                    {formatInr(currentCar.rate5To10Days)}
+                  </p>
+                </div>
 
-              <p className="text-sm sm:text-base text-neutral-300 leading-relaxed max-w-lg">
-                Innova, Scorpio-N, Thar, XUV 500, Creta, Brezza, Ertiga, Baleno, Glanza &amp; Swift. Transparent 1–4 Day, 5–10 Day &amp; Monthly rates with{' '}
-                <span className="text-white font-medium">250 km/day</span> limit.
-              </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic([14, 18, 10]);
+                    onSelectVehicle(currentCar);
+                  }}
+                  className="haptic-press shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold bg-[#DC2626] text-white hover:bg-[#B91C1C] rounded-lg whitespace-nowrap cursor-pointer"
+                >
+                  <span>Book</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
 
+            {/* 13-Car Thumbnail Strip for Direct Jumping */}
+            <div
+              ref={thumbStripRef}
+              role="tablist"
+              aria-label="All 13 Elite Carz vehicles slideshow selector"
+              className="flex items-center gap-2 overflow-x-auto pb-1 scroll-smooth"
+            >
+              {FLEET_VEHICLES.map((car, idx) => {
+                const isActive = idx === slideIndex;
+                return (
+                  <button
+                    key={car.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => goToSlide(idx)}
+                    className={`haptic-press group shrink-0 w-20 sm:w-24 rounded-lg overflow-hidden border text-left transition-all cursor-pointer ${
+                      isActive
+                        ? 'border-[#DC2626] ring-2 ring-[#DC2626]/40 bg-neutral-900'
+                        : 'border-neutral-800 bg-neutral-950 opacity-75 hover:opacity-100 hover:border-neutral-600'
+                    }`}
+                  >
+                    <div className="h-11 sm:h-12 w-full overflow-hidden bg-neutral-900">
+                      <img
+                        src={car.image}
+                        alt={car.name}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="px-1.5 py-1">
+                      <div className="text-[10px] font-semibold text-white truncate">
+                        {car.name}
+                      </div>
+                      <div className="text-[9px] font-mono text-[#DC2626] tabular-nums">
+                        {formatInr(car.rate1To4Days)}/d
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Block 3: Zone Selector, Quick Callback Box, CTAs & Stats (Below slideshow on Mobile + Bottom-Left on PC) */}
+          <div className="lg:col-start-1 lg:col-span-6 lg:row-start-2 flex flex-col justify-between gap-5">
+            <div className="space-y-5">
               {/* Quick 1-Tap Delhi NCR Zone Selector */}
               <div className="space-y-2">
                 <div className="text-xs font-medium text-neutral-400">Select pickup hub:</div>
@@ -304,7 +546,7 @@ export default function HeroSection({
               </div>
             </div>
 
-            <div className="mt-7 pt-5 border-t border-neutral-800 grid grid-cols-3 gap-4">
+            <div className="pt-5 border-t border-neutral-800 grid grid-cols-3 gap-4">
               <div>
                 <div className="font-display text-xl sm:text-2xl font-bold text-white tabular-nums">
                   13 Cars
@@ -323,177 +565,6 @@ export default function HeroSection({
                 </div>
                 <div className="text-xs text-neutral-400 mt-0.5">₹1,800 on 5–10d trips</div>
               </div>
-            </div>
-          </div>
-
-          {/* Right Column: Interactive 13-Car Live Slideshow */}
-          <div
-            className="lg:col-span-6 flex flex-col gap-3"
-            onMouseEnter={() => setIsPaused(true)}
-            onMouseLeave={() => setIsPaused(false)}
-          >
-            <div className="relative flex-1 min-h-[290px] sm:min-h-[380px] lg:min-h-[420px] rounded-xl overflow-hidden border border-neutral-800 bg-neutral-950">
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic([14, 18, 10]);
-                  onSelectVehicle(currentCar);
-                }}
-                aria-label={`Inspect and book ${currentCar.name}`}
-                className="block w-full h-full cursor-pointer text-left"
-              >
-                {!heroImgFailed ? (
-                  <img
-                    key={currentCar.id}
-                    src={currentCar.image}
-                    alt={currentCar.imageAlt}
-                    referrerPolicy="no-referrer"
-                    onError={() =>
-                      setFailedImages((prev) => ({ ...prev, [currentCar.id]: true }))
-                    }
-                    className="w-full h-full object-cover transition-transform duration-500 hover:scale-[1.02]"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-neutral-900 via-black to-neutral-950 flex items-center justify-center p-8 text-white">
-                    <div className="text-center space-y-2">
-                      <p className="font-display text-xl font-semibold">{currentCar.name}</p>
-                      <p className="text-sm text-neutral-300">
-                        {currentCar.category} · {formatInr(currentCar.rate1To4Days)}/day
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </button>
-
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/20 to-black/45 pointer-events-none"
-              />
-
-              {/* Top Slideshow Controls */}
-              <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2 pointer-events-none">
-                <span className="pointer-events-auto inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-black/75 backdrop-blur-sm border border-white/15 text-xs font-mono font-semibold text-white">
-                  <span className="text-[#DC2626]">
-                    {String(slideIndex + 1).padStart(2, '0')} / {FLEET_VEHICLES.length}
-                  </span>
-                  <span className="text-neutral-300">· {currentCar.category}</span>
-                </span>
-
-                <div className="pointer-events-auto flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setIsPaused((p) => !p)}
-                    aria-label={isPaused ? 'Play slideshow' : 'Pause slideshow'}
-                    className="haptic-press w-8 h-8 rounded-lg bg-black/75 hover:bg-[#DC2626] backdrop-blur-sm border border-white/15 flex items-center justify-center text-white cursor-pointer"
-                  >
-                    {isPaused ? (
-                      <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                    ) : (
-                      <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => goToSlide(slideIndex - 1)}
-                    aria-label="Previous car"
-                    className="haptic-press w-8 h-8 rounded-lg bg-black/75 hover:bg-[#DC2626] backdrop-blur-sm border border-white/15 flex items-center justify-center text-white cursor-pointer"
-                  >
-                    <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => goToSlide(slideIndex + 1)}
-                    aria-label="Next car"
-                    className="haptic-press w-8 h-8 rounded-lg bg-black/75 hover:bg-[#DC2626] backdrop-blur-sm border border-white/15 flex items-center justify-center text-white cursor-pointer"
-                  >
-                    <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Bottom Slide Info + Touch-to-Book CTA */}
-              <div className="absolute bottom-4 left-4 right-4 flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-white">
-                <div className="space-y-1">
-                  <p className="text-[11px] font-semibold text-[#DC2626] uppercase tracking-wider">
-                    Touch Any Car · Ready in {activeZoneName}
-                  </p>
-                  <h2 className="font-display text-xl sm:text-2xl font-bold leading-tight">
-                    {currentCar.name}
-                  </h2>
-                  <p className="text-xs font-mono text-neutral-200 tabular-nums">
-                    {formatInr(currentCar.rate1To4Days)}/day (1–4d) ·{' '}
-                    {formatInr(currentCar.rate5To10Days)}/day (5–10d) ·{' '}
-                    {formatInr(currentCar.rateMonthly)}/mo
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic([14, 18, 10]);
-                      onSelectVehicle(currentCar);
-                    }}
-                    className="haptic-press inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#DC2626] text-white hover:bg-[#B91C1C] rounded-lg whitespace-nowrap cursor-pointer"
-                  >
-                    <span>Book {currentCar.name}</span>
-                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic(10);
-                      onNavigate('contact');
-                    }}
-                    className="haptic-press inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-white text-[#09090B] hover:bg-neutral-200 rounded-lg whitespace-nowrap cursor-pointer"
-                  >
-                    <MapPin className="w-3.5 h-3.5 text-[#DC2626]" aria-hidden="true" />
-                    <span>Map</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* 13-Car Thumbnail Strip for Direct Jumping */}
-            <div
-              role="tablist"
-              aria-label="All 13 Elite Carz vehicles slideshow selector"
-              className="flex items-center gap-2 overflow-x-auto pb-1"
-            >
-              {FLEET_VEHICLES.map((car, idx) => {
-                const isActive = idx === slideIndex;
-                return (
-                  <button
-                    key={car.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => goToSlide(idx)}
-                    className={`haptic-press group shrink-0 w-24 rounded-lg overflow-hidden border text-left transition-all cursor-pointer ${
-                      isActive
-                        ? 'border-[#DC2626] ring-2 ring-[#DC2626]/40 bg-neutral-900'
-                        : 'border-neutral-800 bg-neutral-950 opacity-75 hover:opacity-100 hover:border-neutral-600'
-                    }`}
-                  >
-                    <div className="h-12 w-full overflow-hidden bg-neutral-900">
-                      <img
-                        src={car.image}
-                        alt={car.name}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div className="px-1.5 py-1">
-                      <div className="text-[10px] font-semibold text-white truncate">
-                        {car.name}
-                      </div>
-                      <div className="text-[9px] font-mono text-[#DC2626] tabular-nums">
-                        {formatInr(car.rate1To4Days)}/d
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
             </div>
           </div>
         </div>
