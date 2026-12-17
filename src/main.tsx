@@ -1,6 +1,9 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import { initAdTracking } from './utils/tracking';
+
+initAdTracking();
 
 // Tier 1: Global Google Maps Platform auth & quota failure listeners
 (window as unknown as { gm_authFailure?: () => void }).gm_authFailure = () => {

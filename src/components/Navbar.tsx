@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Menu, Phone, X } from 'lucide-react';
 import { BRAND_CONFIG, PageRoute, triggerHaptic } from '../data/fleetData';
+import { trackLeadConversion } from '../utils/tracking';
 import EliteCarzLogo from './EliteCarzLogo';
 
 interface NavbarProps {
@@ -64,7 +65,14 @@ export default function Navbar({ currentPage, onNavigate, onBookNow }: NavbarPro
             <Phone className="w-3.5 h-3.5 text-[#DC2626] shrink-0" aria-hidden="true" />
             <a
               href={`tel:${BRAND_CONFIG.rawPhone}`}
-              onClick={() => triggerHaptic(10)}
+              onClick={() => {
+                triggerHaptic(10);
+                trackLeadConversion({
+                  channel: 'call',
+                  location: 'navbar_primary_phone',
+                  phoneNumber: BRAND_CONFIG.rawPhone,
+                });
+              }}
               className="hover:text-white"
             >
               {BRAND_CONFIG.rawPhone}
@@ -72,7 +80,14 @@ export default function Navbar({ currentPage, onNavigate, onBookNow }: NavbarPro
             <span className="text-neutral-600" aria-hidden="true">/</span>
             <a
               href={`tel:${BRAND_CONFIG.secondaryRawPhone}`}
-              onClick={() => triggerHaptic(10)}
+              onClick={() => {
+                triggerHaptic(10);
+                trackLeadConversion({
+                  channel: 'call',
+                  location: 'navbar_secondary_phone',
+                  phoneNumber: BRAND_CONFIG.secondaryRawPhone,
+                });
+              }}
               className="hover:text-white"
             >
               {BRAND_CONFIG.secondaryRawPhone}

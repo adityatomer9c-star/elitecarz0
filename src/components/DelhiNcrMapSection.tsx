@@ -20,6 +20,7 @@ import {
   buildWhatsAppUrl,
   triggerHaptic,
 } from '../data/fleetData';
+import { trackLeadConversion } from '../utils/tracking';
 
 interface ResolvedZonePlace {
   zone: DeliveryZoneConfig;
@@ -404,7 +405,15 @@ function LiveGoogleMapSection({
               href={buildWhatsAppUrl(deliveryWhatsAppMessage)}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => triggerHaptic(12)}
+              onClick={() => {
+                triggerHaptic(12);
+                trackLeadConversion({
+                  channel: 'whatsapp',
+                  location: 'map_section_whatsapp',
+                  zoneName: customPin ? customPin.displayName : activeZoneConfig.name,
+                  phoneNumber: BRAND_CONFIG.rawPhone,
+                });
+              }}
               className="haptic-press inline-flex items-center justify-center gap-2 py-2.5 px-3 text-xs sm:text-sm font-semibold text-white bg-[#DC2626] hover:bg-[#B91C1C] rounded-lg"
             >
               <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -412,7 +421,15 @@ function LiveGoogleMapSection({
             </a>
             <a
               href={`tel:${BRAND_CONFIG.secondaryRawPhone}`}
-              onClick={() => triggerHaptic(12)}
+              onClick={() => {
+                triggerHaptic(12);
+                trackLeadConversion({
+                  channel: 'call',
+                  location: 'map_section_call',
+                  zoneName: customPin ? customPin.displayName : activeZoneConfig.name,
+                  phoneNumber: BRAND_CONFIG.secondaryRawPhone,
+                });
+              }}
               className="haptic-press inline-flex items-center justify-center gap-2 py-2.5 px-3 text-xs sm:text-sm font-semibold text-white bg-neutral-800 hover:bg-neutral-700 rounded-lg font-mono tabular-nums"
             >
               <span>Call {BRAND_CONFIG.secondaryRawPhone}</span>
@@ -677,7 +694,15 @@ function FreeEmbedMapSection({
               href={buildWhatsAppUrl(deliveryWhatsAppMessage)}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => triggerHaptic(12)}
+              onClick={() => {
+                triggerHaptic(12);
+                trackLeadConversion({
+                  channel: 'whatsapp',
+                  location: 'free_map_section_whatsapp',
+                  zoneName: customSearchQuery || activeZoneConfig.name,
+                  phoneNumber: BRAND_CONFIG.rawPhone,
+                });
+              }}
               className="haptic-press inline-flex items-center justify-center gap-2 py-2.5 px-3 text-xs sm:text-sm font-semibold text-white bg-[#DC2626] hover:bg-[#B91C1C] rounded-lg"
             >
               <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -685,7 +710,15 @@ function FreeEmbedMapSection({
             </a>
             <a
               href={`tel:${BRAND_CONFIG.secondaryRawPhone}`}
-              onClick={() => triggerHaptic(12)}
+              onClick={() => {
+                triggerHaptic(12);
+                trackLeadConversion({
+                  channel: 'call',
+                  location: 'free_map_section_call',
+                  zoneName: customSearchQuery || activeZoneConfig.name,
+                  phoneNumber: BRAND_CONFIG.secondaryRawPhone,
+                });
+              }}
               className="haptic-press inline-flex items-center justify-center gap-2 py-2.5 px-3 text-xs sm:text-sm font-semibold text-white bg-neutral-800 hover:bg-neutral-700 rounded-lg font-mono tabular-nums"
             >
               <span>Call {BRAND_CONFIG.secondaryRawPhone}</span>

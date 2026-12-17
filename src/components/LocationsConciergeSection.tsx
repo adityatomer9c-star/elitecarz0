@@ -7,6 +7,7 @@ import {
   buildWhatsAppUrl,
   triggerHaptic,
 } from '../data/fleetData';
+import { trackLeadConversion } from '../utils/tracking';
 
 interface LocationsConciergeSectionProps {
   selectedZone: DeliveryZoneId;
@@ -60,6 +61,13 @@ export default function LocationsConciergeSection({
 
     if (Object.keys(nextErrors).length === 0) {
       setSubmitted(true);
+      trackLeadConversion({
+        channel: 'lead_form',
+        location: 'concierge_callback_form',
+        carName: requestType,
+        zoneName: areaName,
+        phoneNumber: phone.trim().replace(/\D/g, ''),
+      });
     }
   };
 
@@ -107,12 +115,30 @@ export default function LocationsConciergeSection({
                   <div className="flex flex-col gap-1 font-mono tabular-nums text-sm font-semibold">
                     <a
                       href={`tel:${BRAND_CONFIG.rawPhone}`}
+                      onClick={() => {
+                        triggerHaptic(10);
+                        trackLeadConversion({
+                          channel: 'call',
+                          location: 'concierge_desk_primary_call',
+                          zoneName: areaName,
+                          phoneNumber: BRAND_CONFIG.rawPhone,
+                        });
+                      }}
                       className="text-white hover:text-[#DC2626]"
                     >
                       {BRAND_CONFIG.displayPhone} ({BRAND_CONFIG.rawPhone})
                     </a>
                     <a
                       href={`tel:${BRAND_CONFIG.secondaryRawPhone}`}
+                      onClick={() => {
+                        triggerHaptic(10);
+                        trackLeadConversion({
+                          channel: 'call',
+                          location: 'concierge_desk_secondary_call',
+                          zoneName: areaName,
+                          phoneNumber: BRAND_CONFIG.secondaryRawPhone,
+                        });
+                      }}
                       className="text-white hover:text-[#DC2626]"
                     >
                       {BRAND_CONFIG.secondaryDisplayPhone} ({BRAND_CONFIG.secondaryRawPhone})
@@ -138,7 +164,15 @@ export default function LocationsConciergeSection({
                   href={directWhatsAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => triggerHaptic(12)}
+                  onClick={() => {
+                    triggerHaptic(12);
+                    trackLeadConversion({
+                      channel: 'whatsapp',
+                      location: 'concierge_desk_whatsapp',
+                      zoneName: areaName,
+                      phoneNumber: BRAND_CONFIG.rawPhone,
+                    });
+                  }}
                   className="haptic-press inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-600 rounded-lg"
                 >
                   <MessageCircle className="w-4 h-4" aria-hidden="true" />
@@ -146,7 +180,15 @@ export default function LocationsConciergeSection({
                 </a>
                 <a
                   href={`tel:${BRAND_CONFIG.secondaryRawPhone}`}
-                  onClick={() => triggerHaptic(12)}
+                  onClick={() => {
+                    triggerHaptic(12);
+                    trackLeadConversion({
+                      channel: 'call',
+                      location: 'concierge_desk_cta_call',
+                      zoneName: areaName,
+                      phoneNumber: BRAND_CONFIG.secondaryRawPhone,
+                    });
+                  }}
                   className="haptic-press inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-semibold text-white bg-[#DC2626] hover:bg-[#B91C1C] rounded-lg font-mono tabular-nums"
                 >
                   <Phone className="w-4 h-4" aria-hidden="true" />
@@ -179,6 +221,16 @@ export default function LocationsConciergeSection({
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() => {
+                        triggerHaptic(12);
+                        trackLeadConversion({
+                          channel: 'whatsapp',
+                          location: 'concierge_confirmation_whatsapp',
+                          carName: requestType,
+                          zoneName: areaName,
+                          phoneNumber: BRAND_CONFIG.rawPhone,
+                        });
+                      }}
                       className="haptic-press inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#DC2626] hover:bg-[#B91C1C] rounded-lg"
                     >
                       <MessageCircle className="w-4 h-4" aria-hidden="true" />

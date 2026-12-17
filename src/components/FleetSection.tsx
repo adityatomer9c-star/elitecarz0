@@ -11,6 +11,7 @@ import {
   buildWhatsAppUrl,
   triggerHaptic,
 } from '../data/fleetData';
+import { trackLeadConversion } from '../utils/tracking';
 
 interface FleetSectionProps {
   selectedZone: DeliveryZoneId;
@@ -298,6 +299,14 @@ export default function FleetSection({
                       onClick={(e) => {
                         e.stopPropagation();
                         triggerHaptic(12);
+                        trackLeadConversion({
+                          channel: 'whatsapp',
+                          location: 'fleet_card_whatsapp',
+                          carName: car.name,
+                          zoneName: activeZoneName,
+                          phoneNumber: BRAND_CONFIG.rawPhone,
+                          value: car.rate1To4Days,
+                        });
                       }}
                       aria-label={`Book ${car.name} on WhatsApp`}
                       className="haptic-press inline-flex items-center justify-center gap-1.5 py-2.5 px-3.5 text-sm font-semibold text-white bg-[#09090B] hover:bg-neutral-800 rounded-lg whitespace-nowrap shrink-0"
@@ -328,6 +337,15 @@ export default function FleetSection({
                 href={buildWhatsAppUrl('Hi Elite Carz, please share today availability for a car in Delhi NCR.')}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => {
+                  triggerHaptic(12);
+                  trackLeadConversion({
+                    channel: 'whatsapp',
+                    location: 'fleet_rate_table_whatsapp',
+                    zoneName: activeZoneName,
+                    phoneNumber: BRAND_CONFIG.rawPhone,
+                  });
+                }}
                 className="text-xs font-semibold text-[#DC2626] hover:underline"
               >
                 WhatsApp: {BRAND_CONFIG.rawPhone}

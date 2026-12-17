@@ -8,6 +8,7 @@ import {
   buildWhatsAppUrl,
   triggerHaptic,
 } from '../data/fleetData';
+import { trackLeadConversion } from '../utils/tracking';
 
 interface CarBookingModalProps {
   vehicle: Vehicle | null;
@@ -108,6 +109,14 @@ export default function CarBookingModal({
     if (Object.keys(nextErrors).length === 0) {
       const code = `EC-${Math.floor(1000 + Math.random() * 9000)}`;
       setBookingId(code);
+      trackLeadConversion({
+        channel: 'booking_modal',
+        location: 'booking_modal_confirmed',
+        carName: vehicle.name,
+        zoneName: selectedZoneName,
+        phoneNumber: customerPhone.trim().replace(/\D/g, ''),
+        value: totalPayable,
+      });
     }
   };
 
@@ -273,7 +282,17 @@ export default function CarBookingModal({
                     href={whatsappSummaryUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() => triggerHaptic(12)}
+                    onClick={() => {
+                      triggerHaptic(12);
+                      trackLeadConversion({
+                        channel: 'whatsapp',
+                        location: 'booking_modal_whatsapp_slip',
+                        carName: vehicle.name,
+                        zoneName: selectedZoneName,
+                        phoneNumber: BRAND_CONFIG.rawPhone,
+                        value: totalPayable,
+                      });
+                    }}
                     className="haptic-press flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg"
                   >
                     <MessageCircle className="w-4 h-4" aria-hidden="true" />
@@ -537,7 +556,17 @@ export default function CarBookingModal({
                     href={whatsappSummaryUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() => triggerHaptic(12)}
+                    onClick={() => {
+                      triggerHaptic(12);
+                      trackLeadConversion({
+                        channel: 'whatsapp',
+                        location: 'booking_modal_direct_whatsapp',
+                        carName: vehicle.name,
+                        zoneName: selectedZoneName,
+                        phoneNumber: BRAND_CONFIG.rawPhone,
+                        value: totalPayable,
+                      });
+                    }}
                     className="haptic-press inline-flex items-center justify-center gap-2 py-3 px-5 text-sm font-semibold text-white bg-[#09090B] hover:bg-neutral-800 rounded-lg"
                   >
                     <MessageCircle className="w-4 h-4 text-emerald-400" aria-hidden="true" />

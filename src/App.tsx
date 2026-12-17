@@ -10,6 +10,7 @@ import LocationsConciergeSection from './components/LocationsConciergeSection';
 import RulesFaqPage from './components/RulesFaqPage';
 import Footer from './components/Footer';
 import CarBookingModal from './components/CarBookingModal';
+import FleetSlideshowBanner from './components/FleetSlideshowBanner';
 import {
   BRAND_CONFIG,
   DELIVERY_ZONES,
@@ -21,6 +22,7 @@ import {
   buildWhatsAppUrl,
   triggerHaptic,
 } from './data/fleetData';
+import { trackLeadConversion } from './utils/tracking';
 
 function formatDateOffset(daysFromToday: number): string {
   const date = new Date();
@@ -227,19 +229,10 @@ export default function App() {
 
           {currentPage === 'contact' && (
             <>
-              <section className="bg-[#09090B] text-white py-12 lg:py-16 border-b border-neutral-800">
-                <div className="max-w-7xl mx-auto px-6 lg:px-10 space-y-3">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#DC2626]">
-                    Delhi NCR Pickup Hubs &amp; Lead Desk
-                  </p>
-                  <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight">
-                    Noida · Gaur City · Greater Noida · Ghaziabad.
-                  </h1>
-                  <p className="text-sm sm:text-base text-neutral-300 max-w-2xl">
-                    Call or WhatsApp {BRAND_CONFIG.rawPhone} / {BRAND_CONFIG.secondaryRawPhone} or email {BRAND_CONFIG.email} for 20-minute car delivery.
-                  </p>
-                </div>
-              </section>
+              <FleetSlideshowBanner
+                selectedZone={selectedZone}
+                onSelectVehicle={setActiveVehicle}
+              />
 
               <DelhiNcrMapSection
                 selectedZoneId={selectedZone}
@@ -262,7 +255,15 @@ export default function App() {
           href={floatingWhatsAppUrl}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => triggerHaptic([12, 16, 8])}
+          onClick={() => {
+            triggerHaptic([12, 16, 8]);
+            trackLeadConversion({
+              channel: 'whatsapp',
+              location: 'floating_whatsapp_desktop',
+              zoneName: activeZoneName,
+              phoneNumber: BRAND_CONFIG.rawPhone,
+            });
+          }}
           aria-label="Chat on WhatsApp for instant car booking"
           className="hidden sm:inline-flex haptic-press fixed bottom-5 right-5 z-40 items-center gap-2 px-4 py-2.5 rounded-full bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-semibold shadow-xl border border-red-500/40 whitespace-nowrap"
         >
@@ -274,7 +275,15 @@ export default function App() {
         <div className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-[#09090B]/95 backdrop-blur-md border-t border-neutral-800 p-2.5 grid grid-cols-2 gap-2.5">
           <a
             href={`tel:${BRAND_CONFIG.rawPhone}`}
-            onClick={() => triggerHaptic(12)}
+            onClick={() => {
+              triggerHaptic(12);
+              trackLeadConversion({
+                channel: 'call',
+                location: 'mobile_sticky_call',
+                zoneName: activeZoneName,
+                phoneNumber: BRAND_CONFIG.rawPhone,
+              });
+            }}
             className="haptic-press inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-white text-[#09090B] text-xs font-bold"
           >
             <Phone className="w-4 h-4 text-[#DC2626]" aria-hidden="true" />
@@ -284,7 +293,15 @@ export default function App() {
             href={floatingWhatsAppUrl}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => triggerHaptic([12, 16, 8])}
+            onClick={() => {
+              triggerHaptic([12, 16, 8]);
+              trackLeadConversion({
+                channel: 'whatsapp',
+                location: 'mobile_sticky_whatsapp',
+                zoneName: activeZoneName,
+                phoneNumber: BRAND_CONFIG.rawPhone,
+              });
+            }}
             className="haptic-press inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-[#DC2626] text-white text-xs font-bold"
           >
             <MessageCircle className="w-4 h-4" aria-hidden="true" />

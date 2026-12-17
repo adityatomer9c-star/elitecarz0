@@ -1,4 +1,5 @@
 import { BRAND_CONFIG, PageRoute, triggerHaptic } from '../data/fleetData';
+import { trackLeadConversion } from '../utils/tracking';
 import EliteCarzLogo from './EliteCarzLogo';
 
 interface FooterProps {
@@ -47,6 +48,14 @@ export default function Footer({ onNavigate }: FooterProps) {
             Call / WhatsApp:{' '}
             <a
               href={`tel:${BRAND_CONFIG.rawPhone}`}
+              onClick={() => {
+                triggerHaptic(10);
+                trackLeadConversion({
+                  channel: 'call',
+                  location: 'footer_primary_phone',
+                  phoneNumber: BRAND_CONFIG.rawPhone,
+                });
+              }}
               className="font-mono tabular-nums text-white hover:text-[#DC2626]"
             >
               {BRAND_CONFIG.rawPhone}
@@ -54,6 +63,14 @@ export default function Footer({ onNavigate }: FooterProps) {
             /{' '}
             <a
               href={`tel:${BRAND_CONFIG.secondaryRawPhone}`}
+              onClick={() => {
+                triggerHaptic(10);
+                trackLeadConversion({
+                  channel: 'call',
+                  location: 'footer_secondary_phone',
+                  phoneNumber: BRAND_CONFIG.secondaryRawPhone,
+                });
+              }}
               className="font-mono tabular-nums text-white hover:text-[#DC2626]"
             >
               {BRAND_CONFIG.secondaryRawPhone}

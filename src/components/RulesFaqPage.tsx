@@ -7,6 +7,7 @@ import {
   buildWhatsAppUrl,
   triggerHaptic,
 } from '../data/fleetData';
+import { trackLeadConversion } from '../utils/tracking';
 
 interface RulesFaqPageProps {
   onNavigate: (page: PageRoute) => void;
@@ -176,7 +177,14 @@ export default function RulesFaqPage({ onNavigate }: RulesFaqPageProps) {
                 href={buildWhatsAppUrl('Hi Elite Carz, I read the KYC & rental rules and want to book a car.')}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => triggerHaptic(12)}
+                onClick={() => {
+                  triggerHaptic(12);
+                  trackLeadConversion({
+                    channel: 'whatsapp',
+                    location: 'rules_page_whatsapp',
+                    phoneNumber: BRAND_CONFIG.rawPhone,
+                  });
+                }}
                 className="haptic-press inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#DC2626] hover:bg-[#B91C1C] rounded-lg"
               >
                 <MessageCircle className="w-4 h-4" aria-hidden="true" />
